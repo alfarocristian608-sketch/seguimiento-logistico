@@ -1,0 +1,265 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="UTF-8">
+<title>Sistema Logístico Pro Max</title>
+
+<style>
+body { font-family: Arial; background:#f4f4f4; text-align:center; }
+
+.header {
+background:#c40000; color:white; padding:15px; font-size:22px;
+}
+
+.container {
+background:white; padding:20px; margin:20px auto; width:700px; border-radius:10px;
+}
+
+input, select {
+padding:8px; margin:5px; width:80%;
+}
+
+button {
+padding:10px; background:#c40000; color:white; border:none; cursor:pointer;
+}
+
+.timeline { text-align:left; margin-top:10px; }
+
+.producto {
+display:flex; justify-content:space-between; margin:5px 0;
+}
+
+iframe {
+width:100%;
+height:300px;
+margin-top:10px;
+border-radius:10px;
+}
+
+.entrega {
+margin-top:15px;
+padding:10px;
+background:#f9f9f9;
+border-radius:8px;
+}
+
+</style>
+</head>
+
+<body>
+
+<div class="header">🚚 Sistema Logístico Refresquero</div>
+
+<div class="container">
+
+<h3>🔍 Buscar Pedido</h3>
+<input type="text" id="folio" placeholder="Ej: TAP-001">
+<button onclick="buscarPedido()">Buscar</button>
+
+<div id="resultado"></div>
+<iframe id="mapa"></iframe>
+<div class="timeline" id="detalle"></div>
+
+</div>
+
+<div class="container">
+
+<h3>🧑‍💻 Crear Pedido</h3>
+
+<input type="text" id="nuevoFolio" placeholder="Folio">
+<input type="text" id="cliente" placeholder="Cliente">
+
+<select id="producto">
+<option>Coca-Cola Original 600 ml</option>
+<option>Coca-Cola Sin Azúcar 600 ml</option>
+<option>Fanta Naranja 600 ml</option>
+<option>Sprite 600 ml</option>
+<option>Fresca 355 ml</option>
+<option>Del Valle Mango 1 L</option>
+<option>Minute Maid Naranja 1 L</option>
+<option>Ciel Agua 1.5 L</option>
+<option>Powerade Mora Azul 600 ml</option>
+<option>Fuze Tea Limón 600 ml</option>
+</select>
+
+<input type="number" id="cantidad" placeholder="Cantidad">
+<button onclick="agregarProducto()">Agregar Producto</button>
+
+<div id="listaProductos"></div>
+
+<h4>📍 Entregas (máx. 3)</h4>
+
+<select id="destino1">
+<option value="">Selecciona Entrega 1</option>
+<option>Antorcha Viva 1 y 2</option>
+<option>La Primavera</option>
+<option>Maya Sol</option>
+<option>Rinconada el Carmen</option>
+<option>Palmeiras (1ra y 2da parte)</option>
+<option>Pobres Unidos</option>
+<option>Libertad</option>
+<option>Nuevo Milenio</option>
+<option>Adolfo Zamora</option>
+<option>Jubileo 2000</option>
+<option>Fracc. Llanes</option>
+<option>El Rosario</option>
+<option>Democracia</option>
+<option>Fracc. El Paraíso</option>
+<option>Benito Juárez (1ra Sección)</option>
+<option>Los Sauces</option>
+<option>Tapachula Centro</option>
+<option>Puerto Madero</option>
+<option>Álvaro Obregón</option>
+<option>Congregación Reforma</option>
+<option>Carrillo Puerto</option>
+<option>Cinco de Mayo</option>
+<option>El Encanto</option>
+<option>El Triunfo</option>
+<option>San Benito</option>
+<option>Pacayalito</option>
+<option>Buenavista</option>
+<option>La Soledad</option>
+<option>El Manacal</option>
+<option>Unión Roja</option>
+<option>Parque Central</option>
+<option>Parque Bicentenario</option>
+<option>Plaza Cristal</option>
+<option>Museo del Soconusco</option>
+<option>Boulevard Akishino</option>
+<option>Volcán Tacaná</option>
+</select>
+
+<select id="destino2">
+<option value="">Selecciona Entrega 2</option>
+</select>
+
+<select id="destino3">
+<option value="">Selecciona Entrega 3</option>
+</select>
+
+<button onclick="crearPedido()">Guardar Pedido</button>
+
+</div>
+
+<script>
+
+let pedidos = JSON.parse(localStorage.getItem("pedidos")) || {};
+let carrito = [];
+
+// CLONAR OPCIONES A LOS OTROS SELECT
+window.onload = () => {
+let opciones = document.getElementById("destino1").innerHTML;
+document.getElementById("destino2").innerHTML = opciones;
+document.getElementById("destino3").innerHTML = opciones;
+};
+
+// AGREGAR PRODUCTO
+function agregarProducto() {
+let prod = document.getElementById("producto").value;
+let cant = document.getElementById("cantidad").value;
+
+if (!cant) return alert("Ingresa cantidad");
+
+carrito.push({producto: prod, cantidad: cant});
+mostrarCarrito();
+}
+
+function mostrarCarrito() {
+let div = document.getElementById("listaProductos");
+div.innerHTML = "<b>Productos:</b><br>";
+
+carrito.forEach(p => {
+div.innerHTML += `<div class="producto">${p.producto} x${p.cantidad}</div>`;
+});
+}
+
+// CREAR PEDIDO
+function crearPedido() {
+let folio = document.getElementById("nuevoFolio").value.toUpperCase();
+let cliente = document.getElementById("cliente").value;
+
+let d1 = document.getElementById("destino1").value;
+let d2 = document.getElementById("destino2").value;
+let d3 = document.getElementById("destino3").value;
+
+let destinos = [d1, d2, d3].filter(d => d !== "");
+
+if (!folio || !cliente || carrito.length === 0 || destinos.length === 0) {
+return alert("Completa todos los datos");
+}
+
+let historial = ["Pedido creado", "Salida de almacén (Coca-Cola FEMSA Tapachula)"];
+
+destinos.forEach((d, i) => {
+historial.push(`En camino a entrega ${i+1}: ${d}`);
+historial.push(`Entregado en entrega ${i+1}: ${d}`);
+});
+
+pedidos[folio] = {
+cliente,
+productos: carrito,
+destinos,
+estado: "En ruta",
+historial
+};
+
+localStorage.setItem("pedidos", JSON.stringify(pedidos));
+
+carrito = [];
+document.getElementById("listaProductos").innerHTML = "";
+
+alert("Pedido creado 🚀");
+}
+
+// BUSCAR PEDIDO
+function buscarPedido() {
+let f = document.getElementById("folio").value.toUpperCase();
+let res = document.getElementById("resultado");
+let det = document.getElementById("detalle");
+let mapa = document.getElementById("mapa");
+
+if (pedidos[f]) {
+let p = pedidos[f];
+
+res.innerHTML = `Cliente: ${p.cliente}<br>Estado: ${p.estado}`;
+
+let origen = "Coca-Cola FEMSA Tapachula Chiapas";
+let destinoFinal = p.destinos[p.destinos.length - 1];
+let waypoints = p.destinos.slice(0, -1).join("|");
+
+mapa.src = `https://maps.google.com/maps?saddr=${origen}&daddr=${destinoFinal}&waypoints=${waypoints}&output=embed`;
+
+det.innerHTML = "<b>Productos:</b><br>";
+p.productos.forEach(prod => {
+det.innerHTML += `<div class="producto">${prod.producto} x${prod.cantidad}</div>`;
+});
+
+det.innerHTML += "<br><b>Ruta:</b><br>";
+det.innerHTML += `🚚 ${["Coca-Cola FEMSA", ...p.destinos].join(" → ")}`;
+
+det.innerHTML += "<br><br><b>Entregas:</b><br>";
+
+p.destinos.forEach((d, i) => {
+det.innerHTML += `
+<div class="entrega">
+<b>📦 Entrega ${i+1}: ${d}</b>
+<iframe src="https://maps.google.com/maps?q=${d}&output=embed"></iframe>
+</div>`;
+});
+
+det.innerHTML += "<br><b>Historial:</b><br>";
+p.historial.forEach(h => {
+det.innerHTML += `<div>✔ ${h}</div>`;
+});
+
+} else {
+res.innerHTML = "❌ Pedido no encontrado";
+det.innerHTML = "";
+mapa.src = "";
+}
+}
+
+</script>
+
+</body>
+</html>
